@@ -105,11 +105,11 @@ namespace AvaloniaEdit.Rendering
 		private void AddRectangle(Size pixelSize, Rect r)
 		{
 			if (AlignToWholePixels) {
-				double halfBorder = 0.5 * BorderThickness;
-				AddRectangle(PixelSnapHelpers.Round(r.Left - halfBorder, pixelSize.Width) + halfBorder,
-							 PixelSnapHelpers.Round(r.Top - halfBorder, pixelSize.Height) + halfBorder,
-							 PixelSnapHelpers.Round(r.Right + halfBorder, pixelSize.Width) - halfBorder,
-							 PixelSnapHelpers.Round(r.Bottom + halfBorder, pixelSize.Height) - halfBorder);
+				var halfBorder = pixelSize * (0.5 * BorderThickness);
+				AddRectangle(PixelSnapHelpers.Round(r.Left - halfBorder.Width, pixelSize.Width) + halfBorder.Width,
+							 PixelSnapHelpers.Round(r.Top - halfBorder.Height, pixelSize.Height) + halfBorder.Height,
+							 PixelSnapHelpers.Round(r.Right + halfBorder.Width, pixelSize.Width) - halfBorder.Width,
+							 PixelSnapHelpers.Round(r.Bottom + halfBorder.Height, pixelSize.Height) - halfBorder.Height);
 				//Debug.WriteLine(r.ToString() + " -> " + new Rect(lastLeft, lastTop, lastRight-lastLeft, lastBottom-lastTop).ToString());
 			} else {
 				AddRectangle(r.Left, r.Top, r.Right, r.Bottom);
