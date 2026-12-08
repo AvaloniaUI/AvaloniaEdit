@@ -82,7 +82,11 @@ namespace AvaloniaEdit.Rendering
             if (!_textView.Options.HighlightCurrentLine)
                 return;
 
-            var builder = new BackgroundGeometryBuilder();
+            var builder = new BackgroundGeometryBuilder
+            {
+                AlignToWholePixels = true,
+                BorderThickness = BorderPen?.Thickness ?? 0
+            };
 
             var visualLine = _textView.GetVisualLine(_line);
             if (visualLine == null) return;
