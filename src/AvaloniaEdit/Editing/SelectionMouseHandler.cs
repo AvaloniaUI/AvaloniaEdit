@@ -621,12 +621,22 @@ namespace AvaloniaEdit.Editing
             if (pos.Y > textView.Bounds.Height)
                 pos = pos.WithY(textView.Bounds.Height);
             pos += textView.ScrollOffset;
+            var isBelowDocument = pos.Y >= textView.DocumentHeight
+                || (positionRelativeToTextView.Y > textView.Bounds.Height && pos.Y.IsClose(textView.DocumentHeight));
             if (pos.Y >= textView.DocumentHeight)
                 pos = pos.WithY(textView.DocumentHeight - ExtensionMethods.Epsilon);
             var line = textView.GetVisualLineFromVisualTop(pos.Y);
             if (line != null && line.TextLines != null)
             {
-                visualColumn = line.GetVisualColumn(pos, TextArea.Selection.EnableVirtualSpace, out isAtEndOfLine);
+                if (isBelowDocument)
+                {
+                    visualColumn = line.VisualLength;
+                    isAtEndOfLine = true;
+                }
+                else
+                {
+                    visualColumn = line.GetVisualColumn(pos, TextArea.Selection.EnableVirtualSpace, out isAtEndOfLine);
+                }
                 return line.GetRelativeOffset(visualColumn) + line.FirstDocumentLine.Offset;
             }
             isAtEndOfLine = false;
