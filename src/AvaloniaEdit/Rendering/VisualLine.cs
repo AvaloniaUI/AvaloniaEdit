@@ -697,6 +697,14 @@ namespace AvaloniaEdit.Rendering
 
             _phase = LifetimePhase.Disposed;
 
+            if (_textLines != null)
+            {
+                foreach (var textLine in _textLines)
+                {
+                    textLine.Dispose();
+                }
+            }
+
             if (_visual != null)
             {
                 ((ISetLogicalParent)_visual).SetParent(null);
