@@ -63,6 +63,37 @@ namespace AvaloniaEdit.Tests.Rendering
         }
 
         [AvaloniaTest]
+        public void Disposing_Visual_Line_Should_Dispose_Its_Text_Lines()
+        {
+            TextView textView = new TextView
+            {
+                Document = new TextDocument("hello world".ToCharArray()),
+                Width = HeadlessGlyphAdvance * 500
+            };
+
+            ((ILogicalScrollable)textView).CanHorizontallyScroll = false;
+            textView.Measure(Size.Infinity);
+
+            VisualLine visualLine = textView.GetOrConstructVisualLine(textView.Document.Lines[0]);
+            var shapedBuffers = visualLine.TextLines
+                .SelectMany(textLine => textLine.TextRuns)
+                .OfType<ShapedTextRun>()
+                .Select(run => run.ShapedBuffer)
+                .ToList();
+
+            Assert.IsNotEmpty(shapedBuffers);
+            Assert.IsTrue(shapedBuffers.All(buffer => buffer.Length > 0));
+
+            // Regenerating the visual lines disposes the old ones.
+            textView.Redraw();
+
+            Assert.IsTrue(visualLine.IsDisposed);
+            // A disposed ShapedBuffer has returned its pooled glyphs and is empty.
+            Assert.IsTrue(shapedBuffers.All(buffer => buffer.Length == 0),
+                "the text lines of a disposed visual line should be disposed, not left to the finalizer");
+        }
+
+        [AvaloniaTest]
         public void Tab_Should_Not_Be_Rendered_As_A_Control_Character_Box()
         {
             TextView textView = new TextView

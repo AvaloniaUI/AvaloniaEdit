@@ -1560,6 +1560,7 @@ namespace AvaloniaEdit.Rendering
                 _wideSpaceWidth = Math.Max(1, line.WidthIncludingTrailingWhitespace);
                 _defaultBaseline = Math.Max(1, line.Baseline);
                 _defaultTextHeight = Math.Max(1, line.Height);
+                line.Dispose();
             }
             else
             {
