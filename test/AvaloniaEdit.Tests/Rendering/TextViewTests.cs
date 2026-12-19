@@ -43,6 +43,33 @@ namespace AvaloniaEdit.Tests.Rendering
         }
 
         [AvaloniaTest]
+        public void Wrapped_Lines_Should_Be_Indented_As_The_Options_Say()
+        {
+            // Avalonia's text formatter applies a paragraph's indents from 12.2 on (AvaloniaUI/Avalonia#22870)
+            if (typeof(TextFormatter).Assembly.GetName().Version < new System.Version(12, 2))
+                NUnit.Framework.Assert.Ignore("Needs Avalonia 12.2 or later, whose text formatter applies indents");
+
+            TextView textView = new TextView();
+            textView.Options.InheritWordWrapIndentation = true;
+            textView.Options.WordWrapIndentation = 16;
+            TextDocument document = new TextDocument("  hello world again and again".ToCharArray());
+            textView.Document = document;
+            ((ILogicalScrollable)textView).CanHorizontallyScroll = false;
+            textView.Width = textView.WideSpaceWidth * 14;
+            textView.Measure(Size.Infinity);
+
+            VisualLine visualLine = textView.GetOrConstructVisualLine(document.Lines[0]);
+
+            // The first line is not moved; the lines it wraps onto start where its text does, and 16 further in
+            Assert.Greater(visualLine.TextLines.Count, 1);
+            Assert.AreEqual(0, visualLine.TextLines[0].Start);
+            double inherited = visualLine.TextLines[0].GetDistanceFromCharacterHit(new CharacterHit(2));
+            Assert.Greater(inherited, 0);
+            for (int i = 1; i < visualLine.TextLines.Count; i++)
+                Assert.AreEqual(inherited + 16, visualLine.TextLines[i].Start, "line " + i);
+        }
+
+        [AvaloniaTest]
         public void Visual_Line_Should_Create_One_Text_Lines_When_Not_Wrapping()
         {
             TextView textView = new TextView();

@@ -41,6 +41,11 @@ namespace AvaloniaEdit.Rendering
 		public override TextWrapping TextWrapping => textWrapping;
 
 		//public override TextMarkerProperties TextMarkerProperties { get { return null; } }
-		public override double Indent => indent;
+		public override double Indent => 0;
+
+		// The indentation of the lines a long line wraps onto, which is 0 until the first has been
+		// formatted. Avalonia applies Indent to the first line of a paragraph only, so this is
+		// the ParagraphIndent, which it applies to every line.
+		public override double ParagraphIndent => indent;
 	}
 }
