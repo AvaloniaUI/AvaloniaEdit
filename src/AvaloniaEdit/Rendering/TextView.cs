@@ -1132,6 +1132,10 @@ namespace AvaloniaEdit.Rendering
             TextLineBreak lastLineBreak = null;
             var textOffset = 0;
             var textLines = new List<TextLine>();
+            // Each line begins a paragraph of its own, unindented; the lines it wraps onto are
+            // indented once the first has been formatted (below)
+            paragraphProperties.indent = 0;
+            paragraphProperties.firstLineInParagraph = true;
 
             while (textOffset <= visualLine.VisualLengthWithEndOfLineMarker)
             {
