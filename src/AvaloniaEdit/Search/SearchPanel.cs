@@ -489,6 +489,12 @@ namespace AvaloniaEdit.Search
             if (_messageView == null || _messageViewContent == null)
                 return;
 
+            if (string.IsNullOrEmpty(SearchPattern))
+            {
+                _messageView.IsVisible = false;
+                return;
+            }
+
             _messageView.IsVisible = true;
 
             if (!_renderer.CurrentResults.Any())

@@ -1,5 +1,7 @@
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.VisualTree;
 using AvaloniaEdit.AvaloniaMocks;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
@@ -191,6 +193,69 @@ public class SearchPanelTests
     }
 
     [AvaloniaTest]
+    public void Clear_Search_Pattern_Should_Hide_The_Message()
+    {
+        UnitTestApplication.InitializeStyles();
+
+        TextEditor textEditor = CreateEditor();
+        textEditor.Text = "hello world";
+        OpenSearchPanel(textEditor);
+
+        textEditor.SearchPanel.SearchPattern = "world";
+        Assert.IsTrue(GetMessageView(textEditor).IsVisible);
+
+        textEditor.SearchPanel.SearchPattern = "";
+
+        Assert.IsFalse(GetMessageView(textEditor).IsVisible);
+    }
+
+    [AvaloniaTest]
+    public void Clear_Search_Pattern_Without_Matches_Should_Hide_The_Message()
+    {
+        UnitTestApplication.InitializeStyles();
+
+        TextEditor textEditor = CreateEditor();
+        textEditor.Text = "hello world";
+        OpenSearchPanel(textEditor);
+
+        textEditor.SearchPanel.SearchPattern = "missing";
+        Assert.IsTrue(GetMessageView(textEditor).IsVisible);
+
+        textEditor.SearchPanel.SearchPattern = "";
+
+        Assert.IsFalse(GetMessageView(textEditor).IsVisible);
+    }
+
+    [AvaloniaTest]
+    public void Reopen_With_Empty_Search_Pattern_Should_Not_Show_The_Message()
+    {
+        UnitTestApplication.InitializeStyles();
+
+        TextEditor textEditor = CreateEditor();
+        textEditor.Text = "hello world";
+        OpenSearchPanel(textEditor);
+
+        textEditor.SearchPanel.Close();
+        textEditor.SearchPanel.Open();
+
+        Assert.IsFalse(GetMessageView(textEditor).IsVisible);
+    }
+
+    [AvaloniaTest]
+    public void Change_Document_With_Empty_Search_Pattern_Should_Not_Show_The_Message()
+    {
+        UnitTestApplication.InitializeStyles();
+
+        TextEditor textEditor = CreateEditor();
+        textEditor.Text = "hello world";
+        OpenSearchPanel(textEditor);
+
+        textEditor.Document.Insert(0, "a");
+
+        Assert.IsFalse(GetMessageView(textEditor).IsVisible);
+    }
+
+    [AvaloniaTest]
     public void Replace_All_Should_Replace_All_Occurences()
     {
         UnitTestApplication.InitializeStyles();
@@ -205,6 +270,19 @@ public class SearchPanelTests
         textEditor.SearchPanel.ReplaceAll();
 
         Assert.AreEqual("bye world bye world", textEditor.Text);
+    }
+
+    static void OpenSearchPanel(TextEditor textEditor)
+    {
+        textEditor.SearchPanel.Open();
+        textEditor.SearchPanel.ApplyTemplate();
+    }
+
+    static Control GetMessageView(TextEditor textEditor)
+    {
+        return textEditor.SearchPanel.GetVisualDescendants()
+            .OfType<Control>()
+            .Single(control => control.Name == "PART_MessageView");
     }
 
     static TextEditor CreateEditor()
