@@ -26,6 +26,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Folding;
 using AvaloniaEdit.Indentation;
 using AvaloniaEdit.Rendering;
 using AvaloniaEdit.Utils;
@@ -53,6 +54,8 @@ namespace AvaloniaEdit.Editing
         private readonly ILogicalScrollable _logicalScrollable;
 
         private readonly TextAreaTextInputMethodClient _imClient = new TextAreaTextInputMethodClient();
+
+        private FoldingManager _foldingManager;
 
         #region Constructor
         static TextArea()
@@ -292,6 +295,14 @@ namespace AvaloniaEdit.Editing
 
         private void OnDocumentChanged(TextDocument oldValue, TextDocument newValue)
         {
+            if (this._foldingManager != null)
+            {
+                // We need to uninstall the FoldingManager before every Document change.
+                // (the entire Document object changes; not an internal Document change, like typing text.)
+                this._foldingManager.Clear();
+                FoldingManager.Uninstall(this._foldingManager);
+            }
+
             if (oldValue != null)
             {
                 TextDocumentWeakEventManager.Changing.RemoveHandler(oldValue, OnDocumentChanging);
@@ -313,6 +324,14 @@ namespace AvaloniaEdit.Editing
             // in the new document (e.g. if new document is shorter than the old document).
             Caret.Location = new TextLocation(1, 1);
             ClearSelection();
+            
+            if (AddFoldingSupport)
+            {
+                // After the Document changes, we need to reinstall the FoldingManager.
+                this._foldingManager = FoldingManager.Install(this);
+                UpdateFoldings();
+            }
+
             DocumentChanged?.Invoke(this, new DocumentChangedEventArgs(oldValue, newValue));
             //CommandManager.InvalidateRequerySuggested();
         }
@@ -393,6 +412,11 @@ namespace AvaloniaEdit.Editing
         private void OnUpdateFinished(object sender, EventArgs e)
         {
             Caret.OnDocumentUpdateFinished();
+            // I have no idea why, but the line below needs to be in this method (OnUpdateFinished).
+            // Placing it inside OnDocumentChanged, even at the end of it, causes a
+            // ArgumentOutOfRangeException when FoldingMargin.GetTextLineIndexFromOffset.GetLineByOffset runs.
+            // Placing the line below here avoids this crash.
+            UpdateFoldings();
         }
 
         private sealed class RestoreCaretAndSelectionUndoAction : IUndoableOperation
@@ -1081,6 +1105,72 @@ namespace AvaloniaEdit.Editing
         {
             get => GetValue(OverstrikeModeProperty);
             set => SetValue(OverstrikeModeProperty, value);
+        }
+
+        #endregion
+
+        #region Folding support
+
+        /// <summary>
+        /// Gets/Sets whether to automatically install and uninstall FoldingManagers, and update foldings when the Document or FoldingStrategy changes.
+        /// </summary>
+        public static readonly StyledProperty<bool> AddFoldingSupportProperty =
+            AvaloniaProperty.Register<TextArea, bool>(nameof(AddFoldingSupport), defaultValue: false);
+
+        /// <summary>
+        /// Gets/Sets whether to automatically install and uninstall FoldingManagers, and update foldings when the Document or FoldingStrategy changes.
+        /// </summary>
+        public bool AddFoldingSupport
+        {
+            get => GetValue(AddFoldingSupportProperty);
+            set
+            {
+                bool oldValue = GetValue(AddFoldingSupportProperty);
+                SetValue(AddFoldingSupportProperty, value);
+                if (oldValue == false && value == true)
+                {
+                    this._foldingManager = FoldingManager.Install(this);
+                }
+                else if (oldValue == true && value == false && this._foldingManager != null)
+                {
+                    this._foldingManager.Clear();
+                    FoldingManager.Uninstall(this._foldingManager);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets/Sets the folding strategy.
+        /// </summary>
+        public static readonly StyledProperty<IFoldingStrategy> FoldingStrategyProperty =
+            AvaloniaProperty.Register<TextArea, IFoldingStrategy>(nameof(FoldingStrategy), defaultValue: null);
+
+        /// <summary>
+        /// Gets/Sets the folding strategy.
+        /// </summary>
+        public IFoldingStrategy FoldingStrategy
+        {
+            get => GetValue(FoldingStrategyProperty);
+            set
+            {
+                SetValue(FoldingStrategyProperty, value);
+                UpdateFoldings();
+            }
+        }
+
+        private void UpdateFoldings()
+        {
+            if (AddFoldingSupport && this._foldingManager != null && FoldingStrategy != null)
+            {
+                var foldings = FoldingStrategy.CreateNewFoldings(Document, out int firstErrorOffset);
+                _foldingManager.UpdateFoldings(foldings, firstErrorOffset);
+            }
+            else if (this._foldingManager != null && FoldingStrategy == null)
+            {
+                // This is to clear all foldings when FoldingStrategy is set to null
+                // (when previously was not null).
+                _foldingManager.Clear();
+            }
         }
 
         #endregion

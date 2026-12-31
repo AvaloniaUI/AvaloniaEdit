@@ -36,7 +36,7 @@ namespace AvaloniaEdit.Folding
     /// <summary>
     /// Determines folds for an xml string in the editor.
     /// </summary>
-    public class XmlFoldingStrategy
+    public class XmlFoldingStrategy : IFoldingStrategy
     {
         /// <summary>
         /// Flag indicating whether attributes should be displayed on folded

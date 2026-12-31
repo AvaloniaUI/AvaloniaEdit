@@ -25,7 +25,8 @@ namespace AvaloniaEdit.Demo
 
     public partial class MainWindow : Window
     {
-        private FoldingManager _foldingManager;
+        private static readonly BraceFoldingStrategy braceFoldingStrategy = new();
+        private static readonly XmlFoldingStrategy xmlFoldingStrategy = new();
         private readonly TextMate.TextMate.Installation _textMateInstallation;
         private CompletionWindow _completionWindow;
         private OverloadInsightWindow _insightWindow;
@@ -48,6 +49,7 @@ namespace AvaloniaEdit.Demo
             Editor.Options.EnableTextDragDrop = true;
             Editor.Options.ShowBoxForControlCharacters = true;
             Editor.Options.ColumnRulerPositions = new List<int>() { 80, 100 };
+            Editor.TextArea.AddFoldingSupport = true;
             Editor.TextArea.IndentationStrategy = new Indentation.CSharp.CSharpIndentationStrategy(Editor.Options);
             Editor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             Editor.TextArea.RightClickMovesCaret = true;
@@ -80,6 +82,7 @@ namespace AvaloniaEdit.Demo
                 "// AvaloniaEdit supports displaying underline and strikethrough" + Environment.NewLine +
                 ResourceLoader.LoadSampleFile(scopeName));
             _textMateInstallation.SetGrammar(_registryOptions.GetScopeByLanguageId(csharpLanguage.Id));
+            Editor.TextArea.FoldingStrategy = ChooseFoldingStrategy(csharpLanguage.Id);
             Editor.TextArea.TextView.LineTransformers.Add(new UnderlineAndStrikeThroughTransformer());
 
             this.AddHandler(PointerWheelChangedEvent, (o, i) =>
@@ -202,27 +205,25 @@ namespace AvaloniaEdit.Demo
 
             Language language = (Language)SyntaxModeCombo.SelectedItem;
 
-            if (_foldingManager != null)
-            {
-                _foldingManager.Clear();
-                FoldingManager.Uninstall(_foldingManager);
-            }
-
             string scopeName = _registryOptions.GetScopeByLanguageId(language.Id);
 
             _textMateInstallation.SetGrammar(null);
             Editor.Document = new TextDocument(ResourceLoader.LoadSampleFile(scopeName));
             _textMateInstallation.SetGrammar(scopeName);
 
-            if (language.Id == "xml")
-            {
-                _foldingManager = FoldingManager.Install(Editor.TextArea);
-
-                var strategy = new XmlFoldingStrategy();
-                strategy.UpdateFoldings(_foldingManager, Editor.Document);
-                return;
-            }
+            Editor.TextArea.FoldingStrategy = ChooseFoldingStrategy(language.Id);
         }
+
+        private static IFoldingStrategy ChooseFoldingStrategy(string languageId) =>
+            languageId switch
+            {
+                "xml" => xmlFoldingStrategy,
+                "json" or "jsonc"
+                or "c" or "cpp"
+                or "csharp" or "java"
+                or "javascript" or "typescript" => braceFoldingStrategy,
+                _ => null
+            };
 
         private void RemoveUnderlineAndStrikethroughTransformer()
         {
